@@ -5,7 +5,37 @@
 
 #include "i8254.h"
 
-int(timer_set_frequency)(uint8_t timer, uint32_t freq) { return 1; }
+int(timer_set_frequency)(uint8_t timer, uint32_t freq) {
+    // Check if valid input
+    // Timer must be one of 0, 1 or 2
+    // Frequency must be between the max and the min
+    // Min is 19 because a lower frequency would require a greater than 16bit counter
+    if (timer < 0 || timer > 2 || freq > TIMER_FREQ || freq < 19) return 1;
+
+    // Read current timer status
+    uint8_t timerStatus;
+    timer_get_conf(timer, &timerStatus);
+
+    // Construct Command to send to control port
+    // Timer in bits 6 and 7 (SC0 and SC1), write order
+    // And maintain the rest of the timer configuration
+    uint8_t controlWord = (timer << 6) | TIMER_LSB_MSB | (timerStatus & 0x0F);
+
+    // Send the write command
+    if (sys_outb(TIMER_CTRL, controlWord)) return 1;
+
+    // Calculate counter initial value
+    uint16_t value = TIMER_FREQ / freq;
+    uint8_t  lsb, msb;
+    if (util_get_LSB(value, &lsb)) return 1;
+    if (util_get_MSB(value, &msb)) return 1;
+
+    // Write bytes in order, lsb then msb
+    if (sys_outb(TIMER_0 + timer, lsb)) return 1;
+    if (sys_outb(TIMER_0 + timer, msb)) return 1;
+
+    return 0;
+}
 
 int(timer_subscribe_int)(uint8_t *bit_no) { return 1; }
 
