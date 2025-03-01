@@ -27,7 +27,17 @@ int main(int argc, char *argv[]) {
     return 0;
 }
 
-int(timer_test_read_config)(uint8_t timer, enum timer_status_field field) { return 1; }
+int(timer_test_read_config)(uint8_t timer, enum timer_status_field field) {
+    uint8_t timerStatus;
+
+    // Read timer config/status
+    if (timer_get_conf(timer, &timerStatus)) return 1;
+
+    // Display timer config/status
+    if (timer_display_conf(timer, timerStatus, field)) return 1;
+
+    return 0;
+}
 
 int(timer_test_time_base)(uint8_t timer, uint32_t freq) { return 1; }
 
