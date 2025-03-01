@@ -29,4 +29,33 @@ int(timer_get_conf)(uint8_t timer, uint8_t *st) {
     return 0;
 }
 
-int(timer_display_conf)(uint8_t timer, uint8_t st, enum timer_status_field field) { return 1; }
+int(timer_display_conf)(uint8_t timer, uint8_t st, enum timer_status_field field) {
+    union timer_status_field_val value;
+    enum timer_init              initialisationMode;
+    uint8_t                      countMode;
+    bool                         inBCD;
+
+    // Initialisation mode, bits 4 and 5 (RW0 and RW1)
+    initialisationMode = (st >> 4) & 0x3;
+
+    // Count mode, bits 1, 2 and 3 (M0, M1 and M2)
+    countMode = (st >> 1) & 0x7;
+    // In mode 2 and 3, bit M3 should be ignored
+    if (countMode > 5) countMode -= 4;
+
+    // Counting base, bit 0 (BCD)
+    inBCD = st & 0x1;
+
+    // Select desired value
+    switch (field) {
+    case tsf_all    : value.byte = st; break;
+    case tsf_initial: value.in_mode = initialisationMode; break;
+    case tsf_mode   : value.count_mode = countMode; break;
+    case tsf_base   : value.bcd = inBCD; break;
+    default         : return 1;
+    }
+
+    // Print config
+    if (timer_print_config(timer, field, value)) return 1;
+    return 0;
+}
