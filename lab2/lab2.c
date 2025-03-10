@@ -44,4 +44,35 @@ int(timer_test_time_base)(uint8_t timer, uint32_t freq) {
     return timer_set_frequency(timer, freq);
 }
 
-int(timer_test_int)(uint8_t time) { return 1; }
+int(timer_test_int)(uint8_t time) {
+    // Subscribe to the interrupts and store identifier bit mask
+    uint8_t bit_no;
+    if (timer_subscribe_int(&bit_no) != 0) return 1;
+
+    // Start interrupt loop
+    int     counter = 0;
+    int     r;
+    int     ipc_status;
+    message msg;
+    while (time > 0) { // Decrement time on every 60th interrupt
+        // Receive message
+        if ((r = driver_receive(ANY, &msg, &ipc_status)) != 0) {
+            // Print error
+            printf("driver_receive failed with: %d", r);
+            continue;
+        }
+
+        if (is_ipc_notify(ipc_status)) /* Check if it a notification and not a message */
+            if (_ENDPOINT_P(msg.m_source) == HARDWARE)  /* Check if it is from hardware */
+                if (msg.m_notify.interrupts & bit_no) { /* Check if it the right interrupt */
+                    counter++;                          /* Increment the counter */
+                    if (counter % 60 == 0) {
+                        time--;                         /* Decrement the remaining seconds */
+                        timer_print_elapsed_time();     /* Call the print function */
+                    }
+                }
+    }
+
+    // Unsubscribe from interrupts
+    return timer_unsubscribe_int();
+}
