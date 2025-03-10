@@ -5,6 +5,8 @@
 
 #include "i8254.h"
 
+int hook_id = 0;
+
 int(timer_set_frequency)(uint8_t timer, uint32_t freq) {
     // Check if valid input
     // Timer must be one of 0, 1 or 2
@@ -37,9 +39,24 @@ int(timer_set_frequency)(uint8_t timer, uint32_t freq) {
     return 0;
 }
 
-int(timer_subscribe_int)(uint8_t *bit_no) { return 1; }
+int(timer_subscribe_int)(uint8_t *bit_no) {
+    // Check input
+    if (bit_no == NULL) return 1;
 
-int(timer_unsubscribe_int)() { return 1; }
+    // Init hook_id
+    hook_id = 0;
+
+    // Set bit number
+    *bit_no = BIT(hook_id);
+
+    // Subscribe to notifications
+    return sys_irqsetpolicy(TIMER0_IRQ, IRQ_REENABLE, &hook_id) != 0;
+}
+
+int(timer_unsubscribe_int)() {
+    // Remove subscription using the previously set hook_id
+    return sys_irqrmpolicy(&hook_id);
+}
 
 void(timer_int_handler)() {}
 
