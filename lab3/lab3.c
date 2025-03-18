@@ -1,9 +1,11 @@
 #include <lcom/lcf.h>
 #include <lcom/lab3.h>
 #include <stdbool.h>
-#include <stdint.h>
 
+#include "kbd.h"
 
+extern uint8_t scancode;
+extern uint32_t count;
 
 int main(int argc, char *argv[]) {
   // sets the language of LCF messages (can be either EN-US or PT-PT)
@@ -29,23 +31,57 @@ int main(int argc, char *argv[]) {
   return 0;
 }
 
-int(kbd_test_scan)() {
+int(kbd_test_scan)() {  //*implemented
   uint8_t irq_set;
-  int ipc_status, r;
+  int ipc_status;
   message msg;
 
-  while (1)
-  {
-    /* code */
-  }
+  if (kbd_subscribe_int(&irq_set) != 0) return 1;
   
+  while(scancode != 0x81) {
+    if ((driver_receive(ANY, &msg, &ipc_status)) != 0 ) { 
+      printf("driver_receive failed with: %d");
+      continue;
+    }
+    
+    if (is_ipc_notify(ipc_status)) { /* received notification */
+      switch (_ENDPOINT_P(msg.m_source)) {
+        case HARDWARE: /* hardware interrupt notification */				
+        if (msg.m_notify.interrupts & irq_set) {
+          kbc_ih();
+          kbd_print_scancode(!(BIT(7)&scancode),1,&scancode);
+        }
+        break;
+        
+        default: break;
+      }
+    } 
+    else {}
+  }
 
-  return 1;
+  if (kbd_unsubscribe_int() != 0) return 1;
+  kbd_print_no_sysinb(count);
+
+  return 0;
 }
 
-int(kbd_test_poll)() {
-  /* To be completed by the students */
-  printf("%s is not yet implemented!\n", __func__);
+int(kbd_test_poll)() { //TODO: semi-implemented
+  while(scancode != 0x81) {
+    int attemps = 10;
+    while (attemps)
+    { 
+      kbc_ih();
+      kbd_print_scancode(!(BIT(7)&scancode),1,&scancode);
+      if (scancode) break;
+      
+      
+      tickdelay(micros_to_ticks(20000));
+      attemps--;
+    }
+  }
+
+  kbd_reset();
+  kbd_print_no_sysinb(count);
 
   return 1;
 }
