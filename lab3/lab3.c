@@ -1,11 +1,15 @@
 #include <lcom/lcf.h>
 #include <lcom/lab3.h>
 #include <stdbool.h>
-
-#include "kbd.h"
+#include <stdint.h>
+#include "keyboard.h"
+#include "kbc.c"
+#include "timer.c"
 
 extern uint8_t scancode;
-extern uint32_t count;
+extern uint32_t count_sys_inb;
+extern int counter;
+
 
 int main(int argc, char *argv[]) {
   // sets the language of LCF messages (can be either EN-US or PT-PT)
@@ -37,7 +41,7 @@ int(kbd_test_scan)() {  //*implemented
   message msg;
 
   if (kbd_subscribe_int(&irq_set) != 0) return 1;
-  
+  printf("Sup b \n");
   while(scancode != 0x81) {
     if ((driver_receive(ANY, &msg, &ipc_status)) != 0 ) { 
       printf("driver_receive failed with: %d");
@@ -49,7 +53,8 @@ int(kbd_test_scan)() {  //*implemented
         case HARDWARE: /* hardware interrupt notification */				
         if (msg.m_notify.interrupts & irq_set) {
           kbc_ih();
-          kbd_print_scancode(!(BIT(7)&scancode),1,&scancode);
+          
+          kbd_print_scancode(!(BIT(7)&scancode), scancode==0xE0 ? 2 : 1, &scancode);
         }
         break;
         
@@ -60,35 +65,83 @@ int(kbd_test_scan)() {  //*implemented
   }
 
   if (kbd_unsubscribe_int() != 0) return 1;
-  kbd_print_no_sysinb(count);
+  kbd_print_no_sysinb(count_sys_inb);
 
   return 0;
 }
 
-int(kbd_test_poll)() { //TODO: semi-implemented
+int(kbd_test_poll)() { //*implemented!
+  uint8_t prev_scancode = scancode;
+
   while(scancode != 0x81) {
-    int attemps = 10;
+    int attemps = 1;
     while (attemps)
     { 
       kbc_ih();
-      kbd_print_scancode(!(BIT(7)&scancode),1,&scancode);
-      if (scancode) break;
+      if (scancode == 0x00 || scancode==prev_scancode)
+      {
+        continue;
+      }
+      
+      kbd_print_scancode(!(BIT(7)&scancode), scancode==0xE0 ? 2 : 1, &scancode);
       
       
       tickdelay(micros_to_ticks(20000));
       attemps--;
+      prev_scancode = scancode;
     }
   }
 
-  kbd_reset();
-  kbd_print_no_sysinb(count);
+  kbc_reset();
+  kbd_print_no_sysinb(count_sys_inb);
 
   return 1;
 }
 
-int(kbd_test_timed_scan)(uint8_t n) {
-  /* To be completed by the students */
-  printf("%s is not yet implemented!\n", __func__);
+int(kbd_test_timed_scan)(uint8_t n) { //*implemented!
+  uint8_t irq_set;
+  uint8_t irq_set_timer;
+  int ipc_status;
+  message msg;
 
-  return 1;
+  int time = n;
+
+  if (timer_subscribe_int(&irq_set_timer) != 0) return 1;
+  if (kbd_subscribe_int(&irq_set) != 0) return 1;
+
+  while(scancode != 0x81 && time > 0) {
+    if ((driver_receive(ANY, &msg, &ipc_status)) != 0 ) { 
+      printf("driver_receive failed with: %d");
+      continue;
+    }
+    
+    if (is_ipc_notify(ipc_status)) { /* received notification */
+      switch (_ENDPOINT_P(msg.m_source)) {
+        case HARDWARE: /* hardware interrupt notification */
+        if (msg.m_notify.interrupts & irq_set) {
+          kbc_ih();
+          kbd_print_scancode(!(BIT(7)&scancode), scancode==0xE0 ? 2 : 1, &scancode);
+          time = n;
+        }
+        break;
+        
+        if (msg.m_notify.interrupts & irq_set_timer) {
+          timer_int_handler();
+          if (counter%60==0) {
+            time--;
+          }
+        }
+        break;
+
+        default: break;
+      }
+    } 
+    else {}
+  }
+
+  if (timer_unsubscribe_int() != 0) return 1;
+  if (kbd_unsubscribe_int() != 0) return 1;
+  kbd_print_no_sysinb(count_sys_inb);
+
+  return 0;
 }
