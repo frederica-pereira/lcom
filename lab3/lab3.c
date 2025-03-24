@@ -121,9 +121,9 @@ int(kbd_test_timed_scan)(uint8_t n) { //*implemented!
         if (msg.m_notify.interrupts & irq_set) {
           kbc_ih();
           kbd_print_scancode(!(BIT(7)&scancode), scancode==0xE0 ? 2 : 1, &scancode);
+          counter = 0;
           time = n;
         }
-        break;
         
         if (msg.m_notify.interrupts & irq_set_timer) {
           timer_int_handler();
@@ -131,9 +131,6 @@ int(kbd_test_timed_scan)(uint8_t n) { //*implemented!
             time--;
           }
         }
-        break;
-
-        default: break;
       }
     } 
     else {}
