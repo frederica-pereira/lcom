@@ -7,6 +7,8 @@
 
 int hook_id = 0;
 
+int timerCounter = 0;
+
 int(timer_set_frequency)(uint8_t timer, uint32_t freq) {
     // Check if valid input
     // Timer must be one of 0, 1 or 2
@@ -58,7 +60,7 @@ int(timer_unsubscribe_int)() {
     return sys_irqrmpolicy(&hook_id);
 }
 
-void(timer_int_handler)() {}
+void(timer_int_handler)() { timerCounter++; }
 
 int(timer_get_conf)(uint8_t timer, uint8_t *st) {
     // Check if valid input
