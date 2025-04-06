@@ -1,9 +1,15 @@
-#include <lcom/lcf.h>
-
 #include <lcom/lab3.h>
+#include <lcom/lcf.h>
 
 #include <stdbool.h>
 #include <stdint.h>
+
+#include "i8042.h"
+#include "keyboard.h"
+#include "util.h"
+
+extern uint8_t  scanCode;
+extern uint32_t inb_counter;
 
 int main(int argc, char *argv[]) {
     // sets the language of LCF messages (can be either EN-US or PT-PT)
@@ -29,10 +35,37 @@ int main(int argc, char *argv[]) {
 }
 
 int(kbd_test_scan)() {
-    /* To be completed by the students */
-    printf("%s is not yet implemented!\n", __func__);
+    // Subscribe to the interrupts and store identifier bit mask
+    uint8_t keyboard_bit_no;
+    if (keyboard_subscribe_int(&keyboard_bit_no) != 0) return -1;
 
-    return 1;
+    // Start interrupt loop
+    int     result;
+    int     ipc_status;
+    message msg;
+    while (scanCode != BREAK_ESC_CODE) {
+        // Receive message
+        if ((result = driver_receive(ANY, &msg, &ipc_status)) != 0) {
+            // Print error
+            printf("driver_receive failed with: %d", result);
+            continue;
+        }
+
+        if (is_ipc_notify(ipc_status))                           /* Check if it a notification and not a message */
+            if (_ENDPOINT_P(msg.m_source) == HARDWARE)           /* Check if it is from hardware */
+                if (msg.m_notify.interrupts & keyboard_bit_no) { /* Check if it the right interrupt */
+                    keyboard_ih();
+                    kbd_print_scancode(IS_MAKE(scanCode), 1, &scanCode);
+                }
+    }
+
+    // Unsubscribe from interrupts
+    if (keyboard_unsubscribe_int() != 0) return -1;
+
+    // Print number of sys_inb calls
+    if (kbd_print_no_sysinb(inb_counter) != 0) return -1;
+
+    return 0;
 }
 
 int(kbd_test_poll)() {
