@@ -13,6 +13,7 @@
 #define INVALID_PARITY(status)   (status & BIT(7))
 #define INVALID_TIME_OUT(status) (status & BIT(6))
 
-#define BREAK_ESC_CODE 0x81
+#define BREAK_ESC_CODE         0x81
+#define DOUBLE_CODE_FIRST_BYTE 0xe0
 
 #endif

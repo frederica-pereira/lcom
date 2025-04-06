@@ -8,8 +8,11 @@
 #include "keyboard.h"
 #include "util.h"
 
-extern uint8_t  scanCode;
 extern uint32_t inb_counter;
+
+extern uint8_t scanCode[2];
+extern bool    halfCode;
+extern bool    doubleCode;
 
 int main(int argc, char *argv[]) {
     // sets the language of LCF messages (can be either EN-US or PT-PT)
@@ -43,7 +46,7 @@ int(kbd_test_scan)() {
     int     result;
     int     ipc_status;
     message msg;
-    while (scanCode != BREAK_ESC_CODE) {
+    while (scanCode[0] != BREAK_ESC_CODE) {
         // Receive message
         if ((result = driver_receive(ANY, &msg, &ipc_status)) != 0) {
             // Print error
@@ -55,7 +58,9 @@ int(kbd_test_scan)() {
             if (_ENDPOINT_P(msg.m_source) == HARDWARE)           /* Check if it is from hardware */
                 if (msg.m_notify.interrupts & keyboard_bit_no) { /* Check if it the right interrupt */
                     keyboard_ih();
-                    kbd_print_scancode(IS_MAKE(scanCode), 1, &scanCode);
+                    if (halfCode) continue;
+                    if (doubleCode) kbd_print_scancode(IS_MAKE(scanCode[1]), 2, scanCode);
+                    else kbd_print_scancode(IS_MAKE(scanCode[0]), 1, scanCode);
                 }
     }
 

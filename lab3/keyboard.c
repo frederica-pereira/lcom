@@ -5,7 +5,9 @@
 
 bool    keyboard_int_subscription_status = false;
 int     hook_id                          = 0;
-uint8_t scanCode[2]                      = 0;
+uint8_t scanCode[2]                      = { 0 };
+bool    halfCode                         = false;
+bool    doubleCode                       = false;
 
 int(keyboard_subscribe_int)(uint8_t *bit_no) {
     if (keyboard_int_subscription_status) return 1;
@@ -33,4 +35,14 @@ int(keyboard_unsubscribe_int)() {
     } else return -1;
 }
 
-void(keyboard_ih)() { read_KBC_output(scanCode); }
+void(keyboard_ih)() {
+    doubleCode = false;
+    if (halfCode) {
+        read_KBC_output(&scanCode[1]);
+        halfCode   = false;
+        doubleCode = true;
+    } else {
+        read_KBC_output(&scanCode[0]);
+        if (scanCode[0] == DOUBLE_CODE_FIRST_BYTE) halfCode = true;
+    }
+}
