@@ -13,7 +13,7 @@ int(read_KBC_output)(uint8_t *output) {
     if (output == NULL) return -1;
 
     uint8_t status;
-    uint8_t tries = 10;
+    uint8_t tries = KBC_MAX_TRIES;
 
     while (tries) {
         tries--;
@@ -22,13 +22,13 @@ int(read_KBC_output)(uint8_t *output) {
 
         // Check if the output buffer is ready to be read
         if (OUTPUT_READY(status)) {
-            if (util_sys_inb(KBC_OUTPUT_REGISTER, output) != 0) return -1; /* Read output */
-            if (INVALID_PARITY(status)) return -1;                         /* Check parity status */
-            if (INVALID_TIME_OUT(status)) return -1;                       /* Check time out */
+            if (util_sys_inb(KBC_OUTPUT_REGISTER, output) != 0) return -1; // Read output
+            if (INVALID_PARITY(status)) return -1;                         // Check parity status
+            if (INVALID_TIME_OUT(status)) return -1;                       // Check time out
             return 0;
         }
 
-        tickdelay(micros_to_ticks(20000));
+        KBC_WAIT();
     }
 
     // Failed to read output

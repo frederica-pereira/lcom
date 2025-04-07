@@ -54,9 +54,9 @@ int(kbd_test_scan)() {
             continue;
         }
 
-        if (is_ipc_notify(ipc_status))                           /* Check if it a notification and not a message */
-            if (_ENDPOINT_P(msg.m_source) == HARDWARE)           /* Check if it is from hardware */
-                if (msg.m_notify.interrupts & keyboard_bit_no) { /* Check if it the right interrupt */
+        if (is_ipc_notify(ipc_status))                           // Check if it a notification and not a message
+            if (_ENDPOINT_P(msg.m_source) == HARDWARE)           // Check if it is from hardware
+                if (msg.m_notify.interrupts & keyboard_bit_no) { // Check if it the right interrupt
                     keyboard_ih();
                     if (halfCode) continue;
                     if (doubleCode) kbd_print_scancode(IS_MAKE(scanCode[1]), 2, scanCode);

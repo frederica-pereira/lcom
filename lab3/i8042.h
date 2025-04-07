@@ -3,7 +3,9 @@
 
 #include <lcom/lcf.h>
 
-#define KBC_IRQ 1
+#define KBC_IRQ       1
+#define KBC_MAX_TRIES 10
+#define KBC_WAIT()    tickdelay(micros_to_ticks(20000))
 
 #define KBC_STATUS_REGISTER 0x64
 #define KBC_OUTPUT_REGISTER 0x60
