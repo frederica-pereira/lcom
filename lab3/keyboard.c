@@ -32,7 +32,7 @@ int(keyboard_unsubscribe_int)() {
         int result = sys_irqrmpolicy(&hook_id);
         if (result == 0) keyboard_int_subscription_status = false;
         return result;
-    } else return -1;
+    } else return 1;
 }
 
 void(keyboard_ih)() {
@@ -45,4 +45,21 @@ void(keyboard_ih)() {
         read_KBC_output(&scanCode[0]);
         if (scanCode[0] == DOUBLE_CODE_FIRST_BYTE) halfCode = true;
     }
+}
+
+void(keyboard_force_read)() { keyboard_ih(); }
+
+int(enable_keyboard_interrupts)() {
+    uint8_t commandByte;
+
+    // Read command byte
+    if (read_KBC_command_byte(&commandByte) != 0) return 1;
+
+    // Enable keyboard interrupts
+    commandByte = ENABLE_KEYBOARD_INT(commandByte);
+
+    // Write command byte
+    if (write_KBC_command_byte(commandByte) != 0) return 1;
+
+    return 0;
 }

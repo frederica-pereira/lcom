@@ -9,4 +9,8 @@ int(keyboard_unsubscribe_int)();
 
 void(keyboard_ih)();
 
+void(keyboard_force_read)();
+
+int(enable_keyboard_interrupts)();
+
 #endif
